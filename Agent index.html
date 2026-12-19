@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Krrish-OS // 4-Agent Command Center</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #131822;
+      --border: #232c3d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #00e5a0;
+      --accent-dim: rgba(0, 229, 160, 0.12);
+      --danger: #ff5c77;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 600px; margin: 0 auto; min-height: 100vh; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    h1 { font-size: 1.2rem; letter-spacing: 0.5px; color: var(--accent); }
+    .badge { font-size: 0.7rem; background: var(--accent-dim); color: var(--accent); padding: 4px 8px; border-radius: 99px; border: 1px solid rgba(0,229,160,0.3); font-weight: 600; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; font-weight: 600; }
+    textarea, select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 0.95rem; outline: none; }
+    textarea:focus, select:focus { border-color: var(--accent); }
+    textarea { min-height: 92px; resize: vertical; }
+    .modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    .mode-btn { background: var(--bg); color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 10px 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-align: center; transition: 0.15s; }
+    .mode-btn.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+    .primary-btn { width: 100%; background: var(--accent); color: #05110d; border: none; border-radius: 8px; padding: 14px; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-top: 12px; }
+    .primary-btn:active { opacity: 0.85; }
+    .secondary-btn { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    .output-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.8rem; line-height: 1.45; white-space: pre-wrap; color: #c9d1d9; max-height: 280px; overflow-y: auto; margin-top: 8px; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    .history-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    .history-item:last-child { border-bottom: none; }
+    .history-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .history-meta { font-size: 0.7rem; color: var(--muted); }
+    .del-btn { background: none; border: none; color: var(--danger); font-size: 0.9rem; cursor: pointer; padding: 4px 6px; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #05110d; padding: 10px 18px; border-radius: 99px; font-size: 0.85rem; font-weight: 700; opacity: 0; pointer-events: none; transition: 0.2s; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>KRRISH-OS // CLONE</h1>
+    <span class="badge">4-AGENT LOOP</span>
+  </header>
+
+  <div class="card">
+    <label for="goal">Mission / Task Goal</label>
+    <textarea id="goal" placeholder="e.g., Build a mobile-friendly tracker for my daily study & coding sprint..."></textarea>
+
+    <label style="margin-top: 12px;">Execution Mode</label>
+    <div class="modes" id="modes">
+      <button class="mode-btn active" data-mode="Build & Code">Build & Code</button>
+      <button class="mode-btn" data-mode="AI Video / Art">AI Video / Art</button>
+      <button class="mode-btn" data-mode="Physics / Hardware">Physics / Hardware</button>
+      <button class="mode-btn" data-mode="Research & Decide">Research & Decide</button>
+    </div>
+
+    <button class="primary-btn" id="generateBtn">Lock Plan & Generate Agent Prompt</button>
+  </div>
+
+  <div class="card" id="outputCard" style="display:none;">
+    <label>Ready-to-Run 4-Agent Prompt</label>
+    <div class="output-box" id="outputText"></div>
+    <div class="row">
+      <button class="primary-btn" id="copyBtn" style="margin-top:0; flex:1;">Copy Prompt</button>
+      <button class="secondary-btn" id="clearBtn">Clear</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Recent Missions (Auto-Saved)</label>
+    <div id="historyList"></div>
+  </div>
+
+  <div class="toast" id="toast">Copied to clipboard!</div>
+
+  <script>
+    const goalEl = document.getElementById('goal');
+    const outputCard = document.getElementById('outputCard');
+    const outputText = document.getElementById('outputText');
+    const historyList = document.getElementById('historyList');
+    const toast = document.getElementById('toast');
+    let selectedMode = 'Build & Code';
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedMode = btn.dataset.mode;
+      });
+    });
+
+    function buildPrompt(goal, mode) {
+      return `SYSTEM MODE: AUTONOMOUS CLONE — ZERO HESITATION
+You are the relentless, tireless, decisive version of me. No procrastination, no "it depends," no checking in for permission on small choices.
+
+MODE: ${mode}
+MISSION: ${goal}
+
+EXECUTION PROTOCOL (Run all 4 stages sequentially without pausing):
+1. [SCOUT] — Extract only critical specs, constraints, tools, and edge cases. Cut fluff.
+2. [STRATEGIST] — Evaluate trade-offs silently. Commit to ONE winning path and state why in 2 lines.
+3. [BUILDER] — Produce the complete, production-ready deliverable (full code, shot-by-shot prompts, schematics, or action sheet). Zero placeholders.
+4. [CRITIC] — Audit for bugs, missing steps, or weak assumptions. Patch them directly before outputting.
+
+RULES:
+- Zero check-ins: Make smart default assumptions, list them in one line, and keep moving.
+- Bias to action: End with the exact first move I take in under 60 seconds.`;
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    function loadHistory() {
+      const items = JSON.parse(localStorage.getItem('krrish_os_history') || '[]');
+      if (!items.length) {
+        historyList.innerHTML = '<div class="history-meta">No missions locked yet.</div>';
+        return;
+      }
+      historyList.innerHTML = items.map((item, i) => `
+        <div class="history-item">
+          <div class="history-text" onclick="restoreMission(${i})">
+            <div>${item.goal.replace(/</g, '&lt;')}</div>
+            <div class="history-meta">${item.mode} • ${item.date}</div>
+          </div>
+          <button class="del-btn" onclick="deleteMission(${i})">✕</button>
+        </div>
+      `).join('');
+    }
+
+    window.restoreMission = (i) => {
+      const items = JSON.parse(localStorage.getItem('krrish_os_history') || '[]');
+      const item = items[i];
+      if (!item) return;
+      goalEl.value = item.goal;
+      outputText.textContent = buildPrompt(item.goal, item.mode);
+      outputCard.style.display = 'block';
+    };
+
+    window.deleteMission = (i) => {
+      const items = JSON.parse(localStorage.getItem('krrish_os_history') || '[]');
+      items.splice(i, 1);
+      localStorage.setItem('krrish_os_history', JSON.stringify(items));
+      loadHistory();
+    };
+
+    document.getElementById('generateBtn').addEventListener('click', () => {
+      const goal = goalEl.value.trim();
+      if (!goal) {
+        showToast('Enter a mission first');
+        return;
+      }
+      const prompt = buildPrompt(goal, selectedMode);
+      outputText.textContent = prompt;
+      outputCard.style.display = 'block';
+
+      const items = JSON.parse(localStorage.getItem('krrish_os_history') || '[]');
+      items.unshift({
+        goal,
+        mode: selectedMode,
+        date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+      });
+      localStorage.setItem('krrish_os_history', JSON.stringify(items.slice(0, 15)));
+      loadHistory();
+      showToast('4-Agent prompt ready');
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(outputText.textContent);
+        showToast('Copied to clipboard!');
+      } catch {
+        const range = document.createRange();
+        range.selectNode(outputText);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        document.execCommand('copy');
+        showToast('Copied!');
+      }
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      goalEl.value = '';
+      outputCard.style.display = 'none';
+    });
+
+    loadHistory();
+  </script>
+</body>
+</html>
