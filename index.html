@@ -1,0 +1,35 @@
+
+<!DOCTYPE
+<html lang="te">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wingo Analyzer</title>
+<style>
+body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
+.buttons { margin: 20px 0; }
+button { padding: 10px 20px; margin: 5px; font-size: 16px; cursor: pointer; }
+#history { margin-top: 20px; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Wingo Color Analyzer</h1>
+<div class="buttons">
+<button onclick="addColor('Green')">Green</button>
+<button onclick="addColor('Red')">Red</button>
+<button onclick="addColor('Violet')">Violet</button>
+</div>
+<div id="prediction">Prediction: </div>
+<div id="history">History: </div>
+​<script>
+let history = [];
+function addColor(color) {
+history.push(color);
+document.getElementById('history').innerText = 'History: ' + history.join(', ');
+predict();
+}
+function predict() {
+if(history.length > 2) {
+// simple random predictor for demonstration
+let colors = ['Green', 'Red', 'Violet'];
+let randomColor = colors[Math.floor(Math.random() * colors.
